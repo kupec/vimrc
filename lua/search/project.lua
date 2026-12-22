@@ -49,6 +49,36 @@ local function get_projects_dir()
     end
 end
 
+local function has_git(path)
+    local git = path .. '/.git'
+    return vim.fn.isdirectory(git) == 1 or vim.fn.filereadable(git) == 1
+end
+
+-- first-level dirs with .git and second-level dirs (direct children of
+-- first-level dirs without .git)
+local function get_projects(projects_dir)
+    local result = {}
+
+    for _, name in ipairs(vim.fn.readdir(projects_dir)) do
+        local path = projects_dir .. '/' .. name
+        if name:sub(1, 1) ~= '.' and vim.fn.isdirectory(path) == 1 then
+            if has_git(path) then
+                table.insert(result, path)
+            else
+                for _, subname in ipairs(vim.fn.readdir(path)) do
+                    local subpath = path .. '/' .. subname
+                    if subname:sub(1, 1) ~= '.' and vim.fn.isdirectory(subpath) == 1 then
+                        table.insert(result, subpath)
+                    end
+                end
+            end
+        end
+    end
+
+    table.sort(result)
+    return result
+end
+
 local function find_files_in_project_directory(prompt_bufnr)
     actions.close(prompt_bufnr)
 
@@ -69,11 +99,13 @@ function E.select_project_and_run(sink, opts)
     opts.entry_maker = opts.entry_maker or make_entry.gen_from_file(opts)
 
     local projects_dir = get_projects_dir()
-    local find_cmd = {vim.g.fd_prog, '.', projects_dir, '--type', 'd', '--max-depth', '1'}
+    if not projects_dir then
+        return
+    end
 
     pickers.new(opts, {
         prompt_title = 'Select project',
-        finder = finders.new_oneshot_job(find_cmd, opts),
+        finder = finders.new_table {results = get_projects(projects_dir), entry_maker = opts.entry_maker},
         sorter = conf.generic_sorter(opts),
         attach_mappings = function(prompt_bufnr, map)
             action_set.select:replace(function()

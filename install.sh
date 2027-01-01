@@ -190,15 +190,20 @@ fi
 run-python -c 'from python.download_lua_format import download; download()'
 
 NVIM_DATA_DIR=$("$NVIM" -u NONE --headless -c 'echo stdpath("data") | quitall' 2>&1)
-NVIM_PACKER="$NVIM_DATA_DIR/site/pack/packer/start/packer.nvim"
 
-if [[ ! -d "$NVIM_PACKER" ]]; then
-    echo "Installing nvim packer (plugin manager)"
-    git clone --depth 1 \
-        https://github.com/wbthomason/packer.nvim \
-        "$NVIM_PACKER"
-else 
-    echo "Plugin manager is already installed"
+# one-time cleanup of stale packer.nvim data (lazy.nvim installs plugins into $NVIM_DATA_DIR/lazy)
+NVIM_PACKER_DIR="$NVIM_DATA_DIR/site/pack/packer"
+
+if [[ -d "$NVIM_PACKER_DIR" ]]; then
+    echo "Removing stale packer plugins"
+    rm -rf "$NVIM_PACKER_DIR"
+else
+    echo "No stale packer plugins"
+fi;
+
+if [[ -f "$SCRIPT_DIR/plugin/packer_compiled.lua" ]]; then
+    echo "Removing stale packer_compiled.lua"
+    rm -f "$SCRIPT_DIR/plugin/packer_compiled.lua"
 fi;
 
 echo "Installing/updating nvim plugins"

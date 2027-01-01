@@ -1,9 +1,13 @@
 #!/bin/bash
 set -e
 
-COMMAND="PlenaryBustedDirectory lua/ {}"
+# {init = ...} disables plenary's minimal mode: child nvim processes load the full
+# config, specs like navigation/utils_spec require telescope via mappings
+TEST_OPTS="{init = vim.fn.stdpath('config') .. '/init.lua'}"
+
+COMMAND="PlenaryBustedDirectory lua/ $TEST_OPTS"
 if [[ -n "$1" ]]; then
-    COMMAND="PlenaryBustedFile $1"
+    COMMAND="PlenaryBustedDirectory $1 $TEST_OPTS"
 fi;
 
 nvim --headless -c "$COMMAND" && echo "Tests - OK" || { echo "Tests - FAILED"; exit 1; }

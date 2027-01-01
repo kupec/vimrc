@@ -1,108 +1,110 @@
-local packer = require 'packer'
-
 local E = {}
+
+-- Bootstrap lazy.nvim
+local function bootstrap()
+    local lazypath = vim.fn.stdpath('data') .. '/lazy/lazy.nvim'
+    if not (vim.uv or vim.loop).fs_stat(lazypath) then
+        local lazyrepo = 'https://github.com/folke/lazy.nvim.git'
+        local out = vim.fn.system {'git', 'clone', '--filter=blob:none', '--branch=stable', lazyrepo, lazypath}
+        if vim.v.shell_error ~= 0 then
+            error('Failed to clone lazy.nvim:\n' .. out)
+        end
+    end
+    vim.opt.rtp:prepend(lazypath)
+end
 
 function E.init()
     E.prepare()
 end
 
 function E.install()
-    vim.env.MACOSX_DEPLOYMENT_TARGET = 11.0
-
     E.prepare()
 
-    vim.cmd 'autocmd User PackerComplete quitall'
-    packer.sync()
+    -- `Lazy! sync` is blocking, the bang form is intended for headless/CI usage
+    vim.cmd 'Lazy! sync'
+    vim.cmd 'quitall'
 end
 
 function E.prepare()
-    vim.cmd [[packadd packer.nvim]]
+    bootstrap()
 
-    packer.startup(function(use, use_rocks)
-        -- Packer itself
-        use 'wbthomason/packer.nvim'
-
+    require('lazy').setup {
         -- LSP
-        use 'williamboman/mason.nvim'
-        use 'williamboman/mason-lspconfig.nvim'
-        use 'neovim/nvim-lspconfig'
+        'mason-org/mason.nvim',
+        'mason-org/mason-lspconfig.nvim',
+        'neovim/nvim-lspconfig',
 
         -- sudo
-        use 'lambdalisue/suda.vim'
+        'lambdalisue/suda.vim',
 
         -- format
-        use 'editorconfig/editorconfig-vim'
-        use {'prettier/vim-prettier', run = 'npm i -g prettier'}
-        use 'frazrepo/vim-rainbow'
+        'editorconfig/editorconfig-vim',
+        {'prettier/vim-prettier', build = 'npm i -g prettier'},
+        'frazrepo/vim-rainbow',
 
         -- format js
-        use 'pangloss/vim-javascript'
-        use 'maxmellon/vim-jsx-pretty'
-        use 'leafgarland/typescript-vim'
-        use 'ianks/vim-tsx'
+        'pangloss/vim-javascript',
+        'maxmellon/vim-jsx-pretty',
+        'leafgarland/typescript-vim',
+        'ianks/vim-tsx',
 
         -- format go
-        use 'fatih/vim-go'
+        'fatih/vim-go',
 
         -- format python
-        use 'vim-python/python-syntax'
+        'vim-python/python-syntax',
 
         -- movement
-        use 'easymotion/vim-easymotion'
+        'easymotion/vim-easymotion',
 
         -- editing
-        use 'mattn/emmet-vim'
-        use 'tpope/vim-surround'
-        use 'tpope/vim-abolish'
-        use 'arthurxavierx/vim-caser'
-        use {'heavenshell/vim-jsdoc', ft = {'javascript', 'javascript.jsx', 'typescript'}, run = 'make install'}
+        'mattn/emmet-vim',
+        'tpope/vim-surround',
+        'tpope/vim-abolish',
+        'arthurxavierx/vim-caser',
+        {'heavenshell/vim-jsdoc', build = 'make install'},
 
         -- autocomplete
-        use 'wellle/tmux-complete.vim'
-        use {
+        'wellle/tmux-complete.vim',
+        {
             'hrsh7th/nvim-cmp',
-            requires = {
+            dependencies = {
                 'hrsh7th/cmp-path',
                 'hrsh7th/cmp-nvim-lsp',
                 'hrsh7th/cmp-nvim-lua',
                 'quangnguyen30192/cmp-nvim-ultisnips',
             },
-        }
+        },
 
         -- search
-        use {
-            'junegunn/fzf',
-            run = function()
-                vim.fn['fzf#install']()
-            end,
-        }
-        use 'junegunn/fzf.vim'
-        use {'nvim-telescope/telescope.nvim', requires = {{'nvim-lua/plenary.nvim'}}}
-        use {'nvim-telescope/telescope-fzf-native.nvim', run = 'make'}
+        {'junegunn/fzf', build = ':call fzf#install()'},
+        'junegunn/fzf.vim',
+        {'nvim-telescope/telescope.nvim', dependencies = {'nvim-lua/plenary.nvim'}},
+        {'nvim-telescope/telescope-fzf-native.nvim', build = 'make'},
 
         -- file manager
-        use 'scrooloose/nerdtree'
+        'scrooloose/nerdtree',
 
         -- markdown preview
-        use {'shime/vim-livedown', run = 'sudo npm i -g livedown'}
+        {'shime/vim-livedown', build = 'sudo npm i -g livedown'},
 
         -- git plugin
-        use 'tpope/vim-fugitive'
-        use {'airblade/vim-gitgutter', branch = 'main'}
+        'tpope/vim-fugitive',
+        {'airblade/vim-gitgutter', branch = 'main'},
 
         -- color scheme
-        use 'Mofiqul/vscode.nvim'
+        'Mofiqul/vscode.nvim',
 
         -- highlight
-        use 'lfv89/vim-interestingwords'
+        'lfv89/vim-interestingwords',
 
         -- windows
-        use 'wesQ3/vim-windowswap'
+        'wesQ3/vim-windowswap',
 
         -- snippets
-        use 'SirVer/ultisnips'
-        use 'honza/vim-snippets'
-    end)
+        'SirVer/ultisnips',
+        'honza/vim-snippets',
+    }
 end
 
 return E

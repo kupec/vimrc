@@ -1,4 +1,4 @@
-plugin/packer_compiled.lua
+lazy-lock.json
 neovim-gnome-terminal/
 __pycache__
 *.swp
